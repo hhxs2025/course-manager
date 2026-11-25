@@ -24,70 +24,20 @@
 
 ## 二、部署
 
-### 1. 准备文件
+### 1. 安装docker版fpk  【安装途径：从FN软仓搜索、安装】
 
-解压交付包到你希望存放的目录，结构如下（扁平，无套层）：
-
+### 2. docker安装：
 ```
-app.py                主程序（含授权模块）
-Dockerfile            镜像定义
-docker-compose.yml    启动配置
-requirements.txt      依赖清单
-selfcheck.sh          部署自检脚本
-templates/            页面模板
-static/               前端资源 + 内置激活收款码
-fonts/simhei.ttf      收据中文字体
-wheels/               离线依赖包（有则完全离线安装）
-data/                 运行后自动生成：数据库、上传图片、备份
+pull ccr.ccs.tencentyun.com/hhxs2025/course-manager:1.0.0
 ```
-
-### 2. 放入激活收款码（发布者操作）
-
-把开发者自己的微信收款码图片放进 `static/`，命名为 **`pay-qr.png`**（jpg / jpeg / webp 亦可）。构建镜像后，所有安装用户在「激活授权 → 升级付款」页看到的就是这张码。
-
-> 这是**卖激活码**用的收款码，属于发布者，随镜像分发。  
-> 各机构收学费的收款码是另一张，由机构自己在「系统设置」里上传，两者互不影响。
-
-### 3. 构建并启动
-
-```bash
-# 首次或改动代码后
-docker compose up -d --build
-
-# 构建缓存导致改动未生效时
-docker compose build --no-cache && docker compose up -d
-```
-
-访问 `http://服务器IP:5000`。
-
-### 4. 设置访问密码（可选）
-
-在 `docker-compose.yml` 的 environment 里加密码，或启动时通过环境变量传入：
-
-```yaml
-environment:
-  TZ: Asia/Shanghai
-  APP_PASSWORD: "你的密码"     # 设置后打开系统需先登录
-```
-
-```bash
-APP_PASSWORD='你的密码' docker compose up -d
-```
-
-`ADMIN_PASSWORD` 同样被识别（优先级高于 `APP_PASSWORD`）。两者都留空 = 不启用登录，适合仅内网使用。
-
-> 注意：YAML 的 `environment` 只能整体用映射式（`KEY: value`）或整体用列表式（`- KEY=value`），混用会报 `did not find expected key`。
-
-### 5. 数据持久化
-
-`docker-compose.yml` 默认挂载 `./data:/app/data`。数据库、上传的公章/收款码、备份 ZIP、`license_key.txt` 都在这里，**升级镜像时不要删这个目录**。
-
+端口映射：宿主机端口自定义，容器端口5000
+环境变量：ADMIN_PASSWORD
 ---
 
 ## 三、激活授权
 
 1. 用户在「激活授权」页看到本机**机器码**（格式 `CM-XXXX-XXXX-XXXX-XXXX`），复制
-2. 扫码付款后，把机器码发给发布者
+2. 扫码付款后，把机器码发给发布者2303537063@qq.com
 3. 发布者用注册码生成器出码（软件名「课程管理系统」，机器码栏粘贴上一步的串）
 4. 用户把激活码粘回页面点「激活」，立即解除限额（无需重启）
 
@@ -102,7 +52,7 @@ APP_PASSWORD='你的密码' docker compose up -d
 授权密钥优先级：环境变量 `LICENSE_KEY` > `data/license_key.txt` > 程序内置默认。要换密钥不必重新构建镜像，往数据目录写 `license_key.txt` 即可。
 
 ---
-
+![预览图1](previews/course-manager1.webp)
 ## 四、备份、恢复与升级
 
 - **备份**：系统设置 → 下载备份（ZIP），含数据库 + 公章 + 收款码
@@ -114,32 +64,7 @@ APP_PASSWORD='你的密码' docker compose up -d
 
 ---
 
-## 五、常见问题
-
-**页面打开 500 / 提示模板缺失**  
-镜像里没有 `templates`。本项目 Dockerfile 已加完整性检查，缺目录会直接构建失败并提示——请确认解压后 `templates/`、`static/` 与 `app.py` 同级。
-
-**重新构建后界面没变化**
-
-1. 执行 `sh selfcheck.sh`，它会对比源文件、镜像内文件、运行中服务三处是否同一份代码
-2. `curl http://127.0.0.1:5000/api/version` 看版本号是否为 `2026.11.24-3`
-3. 仍不对就 `docker compose build --no-cache`
-
-**收据 PDF 中文变方块**  
-确认 `fonts/simhei.ttf` 随包上传；缺失时程序回退 STSong-Light CID 字体，字形会略细但不会乱码。
-
-**构建时拉不到 `python:3.11-slim-bookworm`**  
-Dockerfile 使用的是 `python:3.11-slim`。若服务器无外网，请提前 `docker pull python:3.11-slim` 或改用本地镜像仓库地址。
-
-**pip 安装超时**  
-`wheels/` 目录存在时会走 `--no-index --find-links` 完全离线安装；缺失才回退 PyPI。离线环境请保留该目录。
-
-**收款码显示占位图**  
-`static/pay-qr.png` 没放或文件名不对。数据目录里的同名图片优先级更高（自部署换码用），检查是否被旧图占用。
-
----
-
-## 六、目录与端口速查
+## 五、目录与端口速查
 
 | 项目          | 值                         |
 | ----------- | ------------------------- |
@@ -151,3 +76,9 @@ Dockerfile 使用的是 `python:3.11-slim`。若服务器无外网，请提前 `
 | 激活收款码接口     | `GET /pay-qr.png`         |
 | 健康检查        | 每 30 秒请求 `/`              |
 | 进程          | gunicorn，2 worker，120 秒超时 |
+
+## 六、开发者信息
+| 项目          | 说明                         |
+| ----------- | ------------------------- |
+| 开发者       | 晦华先生                   |
+| 联系方式     | 2303537063@qq.com   |
