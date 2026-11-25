@@ -52,7 +52,7 @@ pull ccr.ccs.tencentyun.com/hhxs2025/course-manager:1.0.0
 授权密钥优先级：环境变量 `LICENSE_KEY` > `data/license_key.txt` > 程序内置默认。要换密钥不必重新构建镜像，往数据目录写 `license_key.txt` 即可。
 
 ---
-![预览图1](previews/course-manager1.webp)
+![预览图1](previews/course-manager2.webp)
 ## 四、备份、恢复与升级
 
 - **备份**：系统设置 → 下载备份（ZIP），含数据库 + 公章 + 收款码
@@ -63,6 +63,7 @@ pull ccr.ccs.tencentyun.com/hhxs2025/course-manager:1.0.0
 建议把 `./data` 目录纳入定期备份（如飞牛/群晖的快照或 rsync）。
 
 ---
+![预览图2](previews/course-manager2.webp)
 
 ## 五、目录与端口速查
 
